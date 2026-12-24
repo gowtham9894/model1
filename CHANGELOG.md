@@ -1,0 +1,137 @@
+# Changelog
+
+All notable commit-by-commit progressions for this project are documented in this file (most recent first).
+
+---
+
+## [fa74974] - 2026-12-24 10:30:10 IST
+
+- **Progression**: `7ed6a7c` --> `fa74974`
+- **Old Commit Hash**: `7ed6a7c`
+- **New Commit Hash**: `fa74974`
+- **Timestamp (IST)**: `2026-12-24 10:30:10 IST`
+- **Commit Message**: `first commit`
+
+### Progression Summary
+Added the root template baseline with Flutter Source-Code, apk and assets placeholders, and OpenCode wiring.
+Included the Home Management app scaffold, bill calculator, Android/web platform files, and tests.
+Added the commit progression skill, AGENTS.md instructions, and Windows keylogger scripts.
+Re-based onto model1's initial commit, kept its README, and left the nested test-application/ repository out.
+
+### Keylogger Report
+Checked newest keylog file 2026-12-24__10-13-17.log (297 bytes) against commit fa74974.
+It records copy and paste actions between PROMPT.md and the opencode chat in Visual Studio Code.
+These actions align with staging the template files and approving the initial baseline commit.
+No unexpected edits or commands appear in the newest log window.
+
+---
+
+## [a227479] - 2026-12-23 22:11:23 IST
+
+- **Progression**: `c350c21` --> `a54d299` --> `a227479`
+- **Old Commit Hash**: `c350c21` (changelog commit: `a54d299`)
+- **New Commit Hash**: `a227479`
+- **Timestamp (IST)**: `2026-12-23 22:11:23 IST`
+- **Commit Message**: `feat(calc): add android/web platforms and fix BillCalculator slab tests`
+
+### Progression Summary
+Ran flutter create for android and web platforms in Source-Code/ and generated pubspec.lock and analysis_options.yaml.
+Fixed BillCalculator.calculate() clamp error when totalKwh is below slab.minKwh using an early break and upper-limit cap.
+Updated bill_calculator_test.dart expected charge for 450 kWh from 1850 to 2700; all 8 tests pass.
+Screenshot: not captured (Chrome launched on port 8080; capture pending).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-23__22-08-46.log (20 bytes) is the newest log file.
+Records the user typing what_happened and yes to approve this commit checkpoint.
+No other edits were recorded during this short approval window.
+Entries match approving commit a227479 via the changelog workflow.
+
+---
+
+## [c350c21] - 2026-12-23 11:39:30 IST
+
+- **Progression**: `ddb4d75` --> `e4c50d0` --> `c350c21`
+- **Old Commit Hash**: `ddb4d75` (changelog commit: `e4c50d0`)
+- **New Commit Hash**: `c350c21`
+- **Timestamp (IST)**: `2026-12-23 11:39:30 IST`
+- **Commit Message**: `chore(scaffold): add Home Management lib/ skeleton and pubspec.yaml`
+
+### Progression Summary
+Created Source-Code/pubspec.yaml and test/widget_test.dart for Home Management (home_management).
+Scaffolded all 33 Dart files in Source-Code/lib/ matching IMPLEMENTATION_PLAN.md (core, data, state, features).
+flutter create, flutter analyze, and flutter test remain pending because Flutter SDK is not installed on PATH.
+Screenshot: not captured (Step 3 scaffold only; Flutter SDK missing).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-23__11-00-32.log (64 bytes) is the newest log file in this session.
+Records Chrome navigation and VS Code opencode chat entries: git push -u origin main, confirm, and yes.
+Earlier log 2026-12-23__10-00-05.log (1313 bytes) covers the morning GitHub push retry.
+Recorded actions align with approving Step 3 and committing the scaffold.
+
+---
+
+## [ddb4d75] - 2026-12-22 20:01:44 IST
+
+- **Progression**: `0bc95d4` --> `ddb4d75`
+- **Old Commit Hash**: `0bc95d4`
+- **New Commit Hash**: `ddb4d75`
+- **Timestamp (IST)**: `2026-12-22 20:01:44 IST`
+- **Commit Message**: `docs(plan): add implementation plan for Home Management`
+
+### Progression Summary
+Added IMPLEMENTATION_PLAN.md defining the offline-first Home Management Flutter electricity analyser.
+Specified 5 Material 3 bottom-nav screens, local tariff slab calculation, shared_preferences persistence, and lib/ layout.
+Scoped milestones M1-M6 with analyze/test checks and planned Chrome screenshot paths (01-06).
+Screenshot: not captured (planning-only checkpoint; no app code written yet).
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-22__19-50-59.log (844 bytes) captures this session in VS Code, Chrome, and WhatsApp Web.
+Records git remote commands (git remote add origin, git remote -v), viewing a GitHub repo (sample1app), and pasting into PROMPT.md.
+Ends with typing /commit in VS Code (with two backspaces), aligning with this commit checkpoint.
+A newer log file, 2026-12-22__20-00-34.log, is currently empty (0 bytes).
+
+---
+
+## [a2b4a70] - 2026-12-10 23:51:22 IST
+
+- **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
+- **Old Commit Hash**: `a46535e`
+- **New Commit Hash**: `a2b4a70`
+- **Timestamp (IST)**: `2026-12-10 23:51:22 IST`
+- **Commit Message**: `chore(template): single-copy agent layout and 5-step build prompt`
+
+### Progression Summary
+Removed the duplicate root .agents/, keylogger/ and .opencode/commands copies so setup/ is the single home for the agent.
+Added a root opencode.json that registers the nested skill, loads setup/AGENTS.md and defines /commit from setup/COMMIT_COMMAND.md.
+Renamed the app folder SRC/ to Source-Code/ and rewrote PROMPT.md as a five-step build plan with commit checkpoints, screenshots, APK and AAB output.
+Deleted the 53.63 MB apk/app-release.apk artifact and repointed setup docs, SKILL.md and update_changelog.py to setup/ paths.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-10__22-20-26.log (6.8 KB) covers this session in VS Code on application-02.
+It records the OpenCode chat asking which files matter, the request to stop duplicating the agent, and the SRC to Source-Code rename.
+It also shows edits to PROMPT.md, README.md and COMMIT_COMMAND.md, plus typing /commit.
+A newer log, 2026-12-10__23-00-00.log, is empty, and no root keylogger/ logs exist because that folder was removed.
+
+---
+
+## [a46535e] - 2026-12-10 22:34:40 IST
+
+- **Progression**: `None (Initial Commit)` --> `a46535e`
+- **Old Commit Hash**: `None (Initial Commit)`
+- **New Commit Hash**: `a46535e`
+- **Timestamp (IST)**: `2026-12-10 22:34:40 IST`
+- **Commit Message**: `first commit on the opencode`
+
+### Progression Summary
+Added the commit-progression-changelog-builder skill and the /commit slash command.
+Documented the mandatory two-commit changelog workflow in AGENTS.md and PROMPT.md.
+Promoted the keylogger to keylogger/ with logs/.gitkeep tracked and binaries/logs ignored.
+Captured the initial project template (docs, assets, APK) in the repository's first commit.
+
+### Keylogger Report
+keylogger/Windows/logs/ contains only .gitkeep; no promoted-keylogger .log exists for this session.
+The active keylogger is klog_main.exe (pid 11636) running from setup/keylogger/Windows/, writing to setup logs.
+Its newest log, 2026-12-10__22-20-26.log, records the VS Code edits and git add/commit typing behind this commit.
+No root-path keylog matched this commit; start the promoted keylogger/Windows copy to populate that folder.
+
+---
