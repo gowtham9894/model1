@@ -26,8 +26,18 @@ class MeterReading {
       isMeterReset ? currentReading : currentReading - previousReading;
 
   void validate() {
-    if (previousReading < 0 || currentReading < 0) {
-      throw ArgumentError('Meter readings must be non-negative.');
+    if (!previousReading.isFinite ||
+        !currentReading.isFinite ||
+        previousReading < 0 ||
+        currentReading < 0) {
+      throw ArgumentError('Meter readings must be finite non-negative numbers.');
+    }
+    final today = DateTime.now();
+    final readingDay =
+        DateTime(readingDate.year, readingDate.month, readingDate.day);
+    final todayDay = DateTime(today.year, today.month, today.day);
+    if (readingDay.isAfter(todayDay)) {
+      throw ArgumentError('Reading date cannot be in the future.');
     }
     if (!isMeterReset && currentReading < previousReading) {
       throw ArgumentError(

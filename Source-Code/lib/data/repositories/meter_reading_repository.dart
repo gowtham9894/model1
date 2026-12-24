@@ -17,9 +17,42 @@ class MeterReadingRepository {
       createdAt: reading.createdAt ?? DateTime.now(),
     );
     final db = await database.database;
-    await db.insert('meter_readings', _toMap(record),
-        conflictAlgorithm: ConflictAlgorithm.abort);
-    return record;
+    await db.transaction((txn) async {
+      final duplicate = await txn.query(
+        'meter_readings',
+        where: 'reading_date = ?',
+        whereArgs: [record.readingDate.toIso8601String()],
+        limit: 1,
+      );
+      if (duplicate.isNotEmpty) {
+        throw ArgumentError('A meter reading already exists for this date.');
+      }
+      await txn.insert('meter_readings', _toMap(record),
+          conflictAlgorithm: ConflictAlgorithm.abort);
+      await _recalculateSequence(txn);
+    });
+    final normalized = await getAllReadings();
+    return normalized.firstWhere((item) => item.id == record.id);
+  }
+
+  Future<void> _recalculateSequence(Transaction txn) async {
+    final rows = await txn.query('meter_readings',
+        orderBy: 'reading_date ASC, created_at ASC');
+    MeterReading? previous;
+    for (final row in rows) {
+      final reading = _fromMap(row);
+      final expectedPrevious =
+          previous == null ? reading.previousReading : previous.currentReading;
+      final recalculated = reading.copyWith(previousReading: expectedPrevious);
+      recalculated.validate();
+      await txn.update(
+        'meter_readings',
+        _toMap(recalculated),
+        where: 'id = ?',
+        whereArgs: [recalculated.id],
+      );
+      previous = recalculated;
+    }
   }
 
   Future<List<MeterReading>> getAllReadings() async {
@@ -46,19 +79,37 @@ class MeterReadingRepository {
   Future<MeterReading> updateReading(MeterReading reading) async {
     reading.validate();
     final db = await database.database;
-    final count = await db.update(
-      'meter_readings',
-      _toMap(reading),
-      where: 'id = ?',
-      whereArgs: [reading.id],
-    );
-    if (count == 0) throw StateError('Meter reading not found: ${reading.id}');
-    return reading;
+    await db.transaction((txn) async {
+      final duplicate = await txn.query(
+        'meter_readings',
+        where: 'reading_date = ? AND id != ?',
+        whereArgs: [reading.readingDate.toIso8601String(), reading.id],
+        limit: 1,
+      );
+      if (duplicate.isNotEmpty) {
+        throw ArgumentError('A meter reading already exists for this date.');
+      }
+      final count = await txn.update(
+        'meter_readings',
+        _toMap(reading),
+        where: 'id = ?',
+        whereArgs: [reading.id],
+      );
+      if (count == 0) {
+        throw StateError('Meter reading not found: ${reading.id}');
+      }
+      await _recalculateSequence(txn);
+    });
+    final normalized = await getAllReadings();
+    return normalized.firstWhere((item) => item.id == reading.id);
   }
 
   Future<void> deleteReading(String id) async {
     final db = await database.database;
-    await db.delete('meter_readings', where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete('meter_readings', where: 'id = ?', whereArgs: [id]);
+      await _recalculateSequence(txn);
+    });
   }
 
   Map<String, Object?> _toMap(MeterReading reading) => {
