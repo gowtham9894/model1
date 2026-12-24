@@ -13,9 +13,10 @@ abstract final class AppTheme {
       brightness: brightness,
     );
     final isDark = brightness == Brightness.dark;
-    final textTheme = Typography.material2021()
-        .black
-        .apply(color: colorScheme.onSurface);
+    final textTheme = Typography.material2021().black.apply(
+          bodyColor: colorScheme.onSurface,
+          displayColor: colorScheme.onSurface,
+        );
 
     return ThemeData(
       useMaterial3: true,

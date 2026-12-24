@@ -58,14 +58,17 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: _screens[_selectedIndex],
-          ),
-        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth > 720 ? 720.0 : constraints.maxWidth;
+          return Center(
+            child: SizedBox(
+              width: width,
+              height: constraints.maxHeight,
+              child: _screens[_selectedIndex],
+            ),
+          );
+        },
       ),
       bottomNavigationBar: Align(
         alignment: Alignment.bottomCenter,
