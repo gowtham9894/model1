@@ -5,6 +5,7 @@ import '../../data/models/consumption_history.dart';
 import '../../data/models/meter_reading.dart';
 import '../../data/models/tariff_slab.dart';
 import '../../data/services/bill_calculator.dart';
+import '../appliances/appliance_metrics.dart';
 
 class MonthlyConsumption {
   const MonthlyConsumption({
@@ -53,16 +54,9 @@ abstract final class DashboardDataBuilder {
   }) {
     final activeAppliances =
         appliances.where((appliance) => appliance.isEnabled).toList();
-    final applianceEstimate = activeAppliances.fold<double>(
-      0,
-      (total, appliance) => total + appliance.monthlyKwh,
-    );
-    Appliance? highest;
-    if (activeAppliances.isNotEmpty) {
-      highest = activeAppliances.reduce(
-        (a, b) => a.monthlyKwh >= b.monthlyKwh ? a : b,
-      );
-    }
+    final applianceEstimate =
+        ApplianceMetrics.totalMonthlyKwh(activeAppliances);
+    final highest = ApplianceMetrics.highestConsumer(activeAppliances);
 
     final currentMonth = DateTime(now.year, now.month);
     final previousMonth = DateTime(now.year, now.month - 1);
