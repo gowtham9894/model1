@@ -2,6 +2,22 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+  static const double xxl = 32;
+}
+
+abstract final class AppRadii {
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 18;
+  static const double xl = 24;
+}
+
 /// Material 3 light and dark theme definitions.
 abstract final class AppTheme {
   static ThemeData get light => _buildTheme(Brightness.light);
@@ -11,9 +27,15 @@ abstract final class AppTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.seedTeal,
       brightness: brightness,
+    ).copyWith(
+      secondary: AppColors.deepBlue,
+      onSecondary: AppColors.white,
     );
     final isDark = brightness == Brightness.dark;
-    final textTheme = Typography.material2021().black.apply(
+    final textTheme = (isDark
+            ? Typography.material2021().white
+            : Typography.material2021().black)
+        .apply(
           bodyColor: colorScheme.onSurface,
           displayColor: colorScheme.onSurface,
         );

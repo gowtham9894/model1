@@ -24,7 +24,7 @@ class DashboardScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Home Management'),
+        title: const Text('PowerPlan'),
         actions: [
           IconButton(
             icon: const Icon(Icons.brightness_6_outlined),
@@ -59,12 +59,15 @@ class DashboardScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Estimated Monthly Bill',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      Expanded(
+                        child: Text(
+                          'Estimated Monthly Bill',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       SlabBadge(
                         label: estimate.activeSlabLabel,
                         tone: SlabTone.warning,

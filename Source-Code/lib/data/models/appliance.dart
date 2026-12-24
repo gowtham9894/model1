@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Categories for household electrical appliances.
 enum ApplianceCategory {
   cooling('Cooling', Icons.ac_unit),
-  heating('Heating', Icons.water_heater),
+  heating('Heating', Icons.local_fire_department),
   kitchen('Kitchen', Icons.kitchen),
   laundry('Laundry', Icons.local_laundry_service),
   lighting('Lighting', Icons.lightbulb),
