@@ -3,142 +3,523 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
-import '../../core/widgets/metric_card.dart';
-import '../../core/widgets/slab_badge.dart';
-import '../../data/models/billing_settings.dart';
-import '../../data/services/bill_calculator.dart';
-import '../../data/storage/seed_data.dart';
+import '../../data/models/energy_saving_recommendation.dart';
+import '../../data/repositories/appliance_repository.dart';
+import '../../data/repositories/bill_repository.dart';
+import '../../data/repositories/consumption_history_repository.dart';
+import '../../data/repositories/energy_saving_repository.dart';
+import '../../data/repositories/meter_reading_repository.dart';
+import '../../data/repositories/tariff_repository.dart';
+import 'dashboard_data.dart';
+import 'widgets/dashboard_summary_card.dart';
+import 'widgets/monthly_consumption_chart.dart';
 
-/// Home electricity overview (M1 shell preview; live data arrives in M2).
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({
+    super.key,
+    this.onNavigate,
+  });
+
+  final ValueChanged<int>? onNavigate;
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  bool _loading = true;
+  bool _started = false;
+  Object? _error;
+  DashboardData? _data;
+  List<EnergySavingRecommendation> _recommendations = const [];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final database = AppControllerScope.of(context).database;
+      await database.initializeSampleData();
+      final now = DateTime.now();
+      final appliances =
+          await ApplianceRepository(database).getAllAppliances();
+      final readings =
+          await MeterReadingRepository(database).getAllReadings();
+      final history =
+          await ConsumptionHistoryRepository(database).getAll();
+      final tariffs = await TariffRepository(database).getTariffs();
+      final bills = await BillRepository(database).getBills();
+      final recommendations =
+          await EnergySavingRepository(database).getAll();
+      if (!mounted) return;
+      setState(() {
+        _data = DashboardDataBuilder.build(
+          now: now,
+          appliances: appliances,
+          readings: readings,
+          history: history,
+          tariffs: tariffs,
+          bills: bills,
+        );
+        _recommendations = recommendations;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loading = false;
+      });
+    }
+  }
+
+  String get _greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final estimate = const BillCalculator().calculate(
-      totalKwh: 250,
-      slabs: SeedData.defaultSlabs(),
-      settings: const BillingSettings(),
-    );
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('PowerPlan'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.brightness_6_outlined),
             tooltip: 'Toggle theme',
             onPressed: () {
-              final mode = theme.brightness == Brightness.light
-                  ? ThemeMode.dark
-                  : ThemeMode.light;
-              ThemeModeScope.of(context).value = mode;
+              ThemeModeScope.of(context).value =
+                  theme.brightness == Brightness.light
+                      ? ThemeMode.dark
+                      : ThemeMode.light;
             },
+            icon: const Icon(Icons.brightness_6_outlined),
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => widget.onNavigate?.call(7),
+            icon: const Icon(Icons.person_outline),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: _buildBody(context),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Text(
-              'Track appliances, meter readings and tariff slabs',
+          const SizedBox(height: 180),
+          Column(
+            children: [
+              Icon(Icons.error_outline,
+                  size: 44, color: Theme.of(context).colorScheme.error),
+              const SizedBox(height: 12),
+              const Text(
+                'Dashboard data could not be loaded.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    final data = _data;
+    if (data == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final difference = data.consumptionDifference;
+    final differenceColor = difference <= 0
+        ? AppTheme.statusOf(context).safe
+        : AppTheme.statusOf(context).warning;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 850;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            Text(
+              _greeting,
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              Formatters.date(now),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Estimated Monthly Bill',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SlabBadge(
-                        label: estimate.activeSlabLabel,
-                        tone: SlabTone.warning,
-                        icon: Icons.bolt,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    Formatters.currency(estimate.totalBill),
-                    style: theme.textTheme.displayMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${Formatters.kwh(estimate.totalKwh)} across progressive tariff slabs',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: MetricCard(
-                  label: 'Energy Charge',
-                  value: Formatters.currency(estimate.energyCharge),
-                  subtitle: 'Before fixed charge & tax',
+            const SizedBox(height: 16),
+            GridView.count(
+              crossAxisCount: wide ? 4 : 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: wide ? 1.55 : 1.25,
+              children: [
+                DashboardSummaryCard(
+                  label: 'This month',
+                  value: Formatters.kwh(data.currentKwh),
+                  subtitle: data.recentReadings.isEmpty
+                      ? 'Appliance estimate'
+                      : 'From stored readings',
                   icon: Icons.bolt_outlined,
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: MetricCard(
-                  label: 'Headroom',
-                  value: estimate.headroomToNextSlab == null
-                      ? 'Top slab'
-                      : Formatters.kwh(estimate.headroomToNextSlab!),
-                  subtitle: 'Before next slab rate',
-                  icon: Icons.trending_up,
-                  valueColor: AppTheme.statusOf(context).safe,
+                DashboardSummaryCard(
+                  label: 'Estimated bill',
+                  value: Formatters.currency(
+                    data.actualBill?.actualBillAmount ??
+                        data.actualBill?.totalBill ??
+                        data.estimatedBill?.totalBill ??
+                        0,
+                  ),
+                  subtitle: data.actualBill == null
+                      ? 'Estimated'
+                      : 'Actual bill record',
+                  icon: Icons.receipt_long_outlined,
+                  valueColor: theme.colorScheme.primary,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Row(
+                DashboardSummaryCard(
+                  label: 'Previous month',
+                  value: Formatters.kwh(data.previousKwh),
+                  subtitle: data.previousKwh == 0
+                      ? 'No stored reading'
+                      : 'Stored consumption',
+                  icon: Icons.calendar_month_outlined,
+                ),
+                DashboardSummaryCard(
+                  label: 'Month difference',
+                  value: '${difference >= 0 ? '+' : ''}${Formatters.kwh(difference)}',
+                  subtitle: 'Compared with previous month',
+                  icon: Icons.compare_arrows,
+                  valueColor: differenceColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline,
-                      color: theme.colorScheme.primary),
+                  Expanded(
+                    flex: 3,
+                    child: _consumptionChartCard(context, data),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      'Shell preview — connect appliances and meter readings in the next milestone to see your live household estimate.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
+                    flex: 2,
+                    child: _billCard(context, data),
                   ),
                 ],
+              )
+            else ...[
+              _consumptionChartCard(context, data),
+              const SizedBox(height: 12),
+              _billCard(context, data),
+            ],
+            const SizedBox(height: 12),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _applianceCard(context, data)),
+                  const SizedBox(width: 12),
+                  Expanded(child: _recommendationsCard(context)),
+                ],
+              )
+            else ...[
+              _applianceCard(context, data),
+              const SizedBox(height: 12),
+              _recommendationsCard(context),
+            ],
+            const SizedBox(height: 12),
+            _quickActionsCard(context),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _consumptionChartCard(
+    BuildContext context,
+    DashboardData data,
+  ) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Monthly Consumption',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'kWh • Last six months',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            MonthlyConsumptionChart(data: data.monthlyConsumption),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _billCard(BuildContext context, DashboardData data) {
+    final theme = Theme.of(context);
+    final start = data.recentReadings.isEmpty
+        ? DateTime.now()
+        : data.recentReadings.first.billingPeriodStart;
+    final end = data.recentReadings.isEmpty
+        ? DateTime.now()
+        : data.recentReadings.first.billingPeriodEnd;
+    final bill = data.actualBill;
+    final estimate = data.estimatedBill;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Bill Overview',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: bill == null
+                        ? theme.colorScheme.primaryContainer
+                        : theme.colorScheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    bill == null ? 'Estimated' : 'Actual',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${Formatters.date(start)} – ${Formatters.date(end)}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
+            const SizedBox(height: 14),
+            _billRow(context, 'Units',
+                bill == null ? Formatters.kwh(data.currentKwh) : Formatters.kwh(bill.unitsConsumed)),
+            _billRow(context, 'Energy charge',
+                bill == null ? Formatters.currency(estimate?.energyCharge ?? 0) : Formatters.currency(bill.energyCharges)),
+            _billRow(context, 'Fixed charge',
+                bill == null ? Formatters.currency(estimate?.fixedCharge ?? 0) : Formatters.currency(bill.fixedCharges)),
+            _billRow(context, 'Additional',
+                bill == null ? '₹0.00' : Formatters.currency(bill.additionalCharges)),
+            const Divider(),
+            _billRow(
+              context,
+              'Total',
+              bill == null
+                  ? Formatters.currency(estimate?.totalBill ?? 0)
+                  : Formatters.currency(bill.actualBillAmount ?? bill.totalBill),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => widget.onNavigate?.call(3),
+                child: const Text('Open Bill Calculator'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _billRow(BuildContext context, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          Text(value, style: Theme.of(context).textTheme.titleSmall),
         ],
+      ),
+    );
+  }
+
+  Widget _applianceCard(BuildContext context, DashboardData data) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Appliance Consumption',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            if (data.registeredApplianceCount == 0)
+              const Text('No appliances registered. Add appliances to estimate your consumption.')
+            else ...[
+              Text('${data.registeredApplianceCount} registered appliances'),
+              const SizedBox(height: 6),
+              Text(
+                '${Formatters.kwh(data.applianceEstimateKwh)} estimated monthly',
+              ),
+              if (data.highestAppliance != null)
+                Text(
+                  'Highest: ${data.highestAppliance!.name}',
+                  style: theme.textTheme.bodySmall,
+                ),
+            ],
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => widget.onNavigate?.call(1),
+              icon: const Icon(Icons.bolt_outlined),
+              label: const Text('Manage Appliances'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _recommendationsCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final recommendations = _recommendations
+        .where((item) => !item.isCompleted)
+        .take(3)
+        .toList();
+    final items = recommendations.isEmpty
+        ? const [
+            'Reduce unnecessary AC and heater usage',
+            'Switch off unused appliances',
+            'Monitor high-consumption appliances',
+          ]
+        : recommendations
+            .map((item) => item.title)
+            .toList();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Energy-Saving Tips',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            ...items.take(3).map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.eco_outlined,
+                            size: 18,
+                            color: theme.colorScheme.primary),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(item)),
+                      ],
+                    ),
+                  ),
+                ),
+            TextButton(
+              onPressed: () => widget.onNavigate?.call(5),
+              child: const Text('Open Energy Saving'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickActionsCard(BuildContext context) {
+    final actions = <(String, IconData, int)>[
+      ('Add Appliance', Icons.add, 1),
+      ('Add Meter Reading', Icons.speed_outlined, 2),
+      ('Calculate Bill', Icons.calculate_outlined, 3),
+      ('View Reports', Icons.description_outlined, 6),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Quick Actions',
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: actions
+                  .map(
+                    (action) => ActionChip(
+                      avatar: Icon(action.$2, size: 18),
+                      label: Text(action.$1),
+                      onPressed: () => widget.onNavigate?.call(action.$3),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
       ),
     );
   }

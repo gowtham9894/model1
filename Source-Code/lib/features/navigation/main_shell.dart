@@ -65,20 +65,19 @@ class _MainShellState extends State<MainShell> {
     ),
   ];
 
-  static const _screens = <Widget>[
-    DashboardScreen(),
-    AppliancesScreen(),
-    MetersScreen(),
-    BillCalculatorScreen(),
-    ForecastScreen(),
-    EnergySavingScreen(),
-    ReportsScreen(),
-    SettingsScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 720;
+    final screens = <Widget>[
+      DashboardScreen(onNavigate: _navigateTo),
+      const AppliancesScreen(),
+      const MetersScreen(),
+      const BillCalculatorScreen(),
+      const ForecastScreen(),
+      const EnergySavingScreen(),
+      const ReportsScreen(),
+      const SettingsScreen(),
+    ];
 
     return Scaffold(
       body: isWide
@@ -104,13 +103,19 @@ class _MainShellState extends State<MainShell> {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1100),
-                      child: _screens[_selectedIndex],
+                      child: KeyedSubtree(
+                        key: ValueKey(_selectedIndex),
+                        child: screens[_selectedIndex],
+                      ),
                     ),
                   ),
                 ),
               ],
             )
-          : _screens[_selectedIndex],
+          : KeyedSubtree(
+              key: ValueKey(_selectedIndex),
+              child: screens[_selectedIndex],
+            ),
       bottomNavigationBar: isWide
           ? null
           : NavigationBar(
@@ -122,5 +127,11 @@ class _MainShellState extends State<MainShell> {
               height: 68,
             ),
     );
+  }
+
+  void _navigateTo(int index) {
+    if (index >= 0 && index < 8) {
+      setState(() => _selectedIndex = index);
+    }
   }
 }

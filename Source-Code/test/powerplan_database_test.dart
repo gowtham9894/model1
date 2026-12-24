@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_management/data/database/powerplan_database.dart';
 import 'package:home_management/data/models/appliance.dart';
@@ -13,6 +15,15 @@ import 'package:home_management/data/repositories/tariff_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  if (Platform.isWindows) {
+    test(
+      'native SQLite FFI is unavailable under Windows Application Control',
+      () {},
+      skip: 'Windows policy blocks loading the generated sqlite3.dll',
+    );
+    return;
+  }
+
   sqfliteFfiInit();
 
   PowerPlanDatabase makeDatabase([String path = ':memory:']) =>
