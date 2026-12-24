@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 /// Categories for household electrical appliances.
 enum ApplianceCategory {
-  cooling('Cooling', Icons.ac_unit),
-  heating('Heating', Icons.local_fire_department),
-  kitchen('Kitchen', Icons.kitchen),
-  laundry('Laundry', Icons.local_laundry_service),
+  airConditioner('Air Conditioner', Icons.ac_unit),
+  refrigerator('Refrigerator', Icons.kitchen),
+  television('Television', Icons.tv),
+  washingMachine('Washing Machine', Icons.local_laundry_service),
+  ceilingFan('Ceiling Fan', Icons.air),
   lighting('Lighting', Icons.lightbulb),
-  entertainment('Entertainment', Icons.tv),
+  waterHeater('Water Heater', Icons.local_fire_department),
+  computer('Computer', Icons.computer),
+  waterPump('Water Pump', Icons.water),
   other('Other', Icons.devices_other);
 
   const ApplianceCategory(this.label, this.icon);
@@ -27,6 +30,8 @@ class Appliance {
     this.daysPerMonth = 30,
     this.quantity = 1,
     this.isEnabled = true,
+    this.createdAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -37,6 +42,8 @@ class Appliance {
   final int daysPerMonth;
   final int quantity;
   final bool isEnabled;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   double get monthlyKwh =>
       isEnabled ? (watts * dailyHours * daysPerMonth * quantity) / 1000.0 : 0.0;
@@ -53,6 +60,8 @@ class Appliance {
     int? daysPerMonth,
     int? quantity,
     bool? isEnabled,
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return Appliance(
       id: id ?? this.id,
@@ -63,7 +72,27 @@ class Appliance {
       daysPerMonth: daysPerMonth ?? this.daysPerMonth,
       quantity: quantity ?? this.quantity,
       isEnabled: isEnabled ?? this.isEnabled,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
+  }
+
+  void validate() {
+    if (name.trim().isEmpty) {
+      throw ArgumentError('Appliance name cannot be empty.');
+    }
+    if (!watts.isFinite || watts <= 0) {
+      throw ArgumentError('Wattage must be positive.');
+    }
+    if (quantity <= 0) {
+      throw ArgumentError('Quantity must be positive.');
+    }
+    if (!dailyHours.isFinite || dailyHours < 0 || dailyHours > 24) {
+      throw ArgumentError('Daily usage must be between 0 and 24 hours.');
+    }
+    if (daysPerMonth < 1 || daysPerMonth > 31) {
+      throw ArgumentError('Monthly usage days must be between 1 and 31.');
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -75,6 +104,8 @@ class Appliance {
         'daysPerMonth': daysPerMonth,
         'quantity': quantity,
         'isEnabled': isEnabled,
+        'createdAt': createdAt?.toIso8601String(),
+        'updatedAt': updatedAt?.toIso8601String(),
       };
 
   factory Appliance.fromJson(Map<String, dynamic> json) => Appliance(
@@ -89,5 +120,11 @@ class Appliance {
         daysPerMonth: (json['daysPerMonth'] as num?)?.toInt() ?? 30,
         quantity: (json['quantity'] as num?)?.toInt() ?? 1,
         isEnabled: json['isEnabled'] as bool? ?? true,
+        createdAt: json['createdAt'] == null
+            ? null
+            : DateTime.parse(json['createdAt'] as String),
+        updatedAt: json['updatedAt'] == null
+            ? null
+            : DateTime.parse(json['updatedAt'] as String),
       );
 }

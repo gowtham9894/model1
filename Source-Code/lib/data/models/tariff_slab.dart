@@ -6,6 +6,11 @@ class TariffSlab {
     required this.minKwh,
     this.maxKwh,
     required this.ratePerKwh,
+    this.fixedCharge = 0,
+    this.provider,
+    this.region,
+    this.effectiveDate,
+    this.calculationMethod = 'progressive',
   });
 
   final String id;
@@ -13,8 +18,32 @@ class TariffSlab {
   final double minKwh;
   final double? maxKwh;
   final double ratePerKwh;
+  final double fixedCharge;
+  final String? provider;
+  final String? region;
+  final DateTime? effectiveDate;
+  final String calculationMethod;
 
   double get widthKwh => (maxKwh ?? 0) - minKwh;
+
+  void validate() {
+    if (id.trim().isEmpty || label.trim().isEmpty) {
+      throw ArgumentError('Tariff ID and name cannot be empty.');
+    }
+    if (!minKwh.isFinite || minKwh < 0) {
+      throw ArgumentError('Minimum units must be non-negative.');
+    }
+    if (!ratePerKwh.isFinite || ratePerKwh < 0) {
+      throw ArgumentError('Rate per unit must be non-negative.');
+    }
+    if (!fixedCharge.isFinite || fixedCharge < 0) {
+      throw ArgumentError('Fixed charges must be non-negative.');
+    }
+    if (maxKwh != null &&
+        (!maxKwh!.isFinite || maxKwh! <= minKwh)) {
+      throw ArgumentError('Maximum units must be greater than minimum units.');
+    }
+  }
 
   TariffSlab copyWith({
     String? id,
@@ -23,6 +52,11 @@ class TariffSlab {
     double? maxKwh,
     bool clearMaxKwh = false,
     double? ratePerKwh,
+    double? fixedCharge,
+    String? provider,
+    String? region,
+    DateTime? effectiveDate,
+    String? calculationMethod,
   }) {
     return TariffSlab(
       id: id ?? this.id,
@@ -30,6 +64,11 @@ class TariffSlab {
       minKwh: minKwh ?? this.minKwh,
       maxKwh: clearMaxKwh ? null : (maxKwh ?? this.maxKwh),
       ratePerKwh: ratePerKwh ?? this.ratePerKwh,
+      fixedCharge: fixedCharge ?? this.fixedCharge,
+      provider: provider ?? this.provider,
+      region: region ?? this.region,
+      effectiveDate: effectiveDate ?? this.effectiveDate,
+      calculationMethod: calculationMethod ?? this.calculationMethod,
     );
   }
 
@@ -39,6 +78,11 @@ class TariffSlab {
         'minKwh': minKwh,
         'maxKwh': maxKwh,
         'ratePerKwh': ratePerKwh,
+        'fixedCharge': fixedCharge,
+        'provider': provider,
+        'region': region,
+        'effectiveDate': effectiveDate?.toIso8601String(),
+        'calculationMethod': calculationMethod,
       };
 
   factory TariffSlab.fromJson(Map<String, dynamic> json) => TariffSlab(
@@ -47,5 +91,13 @@ class TariffSlab {
         minKwh: (json['minKwh'] as num).toDouble(),
         maxKwh: (json['maxKwh'] as num?)?.toDouble(),
         ratePerKwh: (json['ratePerKwh'] as num).toDouble(),
+        fixedCharge: (json['fixedCharge'] as num?)?.toDouble() ?? 0,
+        provider: json['provider'] as String?,
+        region: json['region'] as String?,
+        effectiveDate: json['effectiveDate'] == null
+            ? null
+            : DateTime.parse(json['effectiveDate'] as String),
+        calculationMethod:
+            json['calculationMethod'] as String? ?? 'progressive',
       );
 }
