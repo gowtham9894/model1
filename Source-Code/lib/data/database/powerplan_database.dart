@@ -6,7 +6,7 @@ class PowerPlanDatabase {
   PowerPlanDatabase({this.path = 'powerplan.db', DatabaseFactory? factory})
       : _factory = factory;
 
-  static const currentVersion = 1;
+  static const currentVersion = 2;
   final String path;
   final DatabaseFactory? _factory;
   Database? _database;
@@ -207,7 +207,12 @@ class PowerPlanDatabase {
           total_bill REAL NOT NULL,
           tariff_reference TEXT NOT NULL,
           calculation_date TEXT NOT NULL,
-          actual_bill_amount REAL
+          actual_bill_amount REAL,
+          breakdown_json TEXT,
+          tariff_version TEXT,
+          source TEXT NOT NULL DEFAULT 'estimate',
+          additional_metadata TEXT,
+          duplicate_key TEXT
         )
       ''');
       await txn.execute('''
@@ -263,12 +268,36 @@ class PowerPlanDatabase {
         'CREATE INDEX idx_bills_period ON bills(billing_period_start, billing_period_end)',
       );
       await txn.execute(
+        'CREATE UNIQUE INDEX uq_bills_duplicate_key '
+        'ON bills(duplicate_key) WHERE duplicate_key IS NOT NULL',
+      );
+      await txn.execute(
         'CREATE INDEX idx_consumption_date ON consumption_history(date)',
       );
     });
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Versioned migrations are kept here for future safe schema changes.
+    if (oldVersion < 2) {
+      await db.execute(
+        'ALTER TABLE bills ADD COLUMN breakdown_json TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE bills ADD COLUMN tariff_version TEXT',
+      );
+      await db.execute(
+        "ALTER TABLE bills ADD COLUMN source TEXT NOT NULL DEFAULT 'estimate'",
+      );
+      await db.execute(
+        'ALTER TABLE bills ADD COLUMN additional_metadata TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE bills ADD COLUMN duplicate_key TEXT',
+      );
+      await db.execute(
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_bills_duplicate_key '
+        'ON bills(duplicate_key) WHERE duplicate_key IS NOT NULL',
+      );
+    }
   }
 }

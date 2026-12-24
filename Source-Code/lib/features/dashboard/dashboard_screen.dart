@@ -333,11 +333,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   decoration: BoxDecoration(
                     color: bill == null
                         ? theme.colorScheme.primaryContainer
-                        : theme.colorScheme.tertiaryContainer,
+                        : bill.source == 'estimate'
+                            ? theme.colorScheme.primaryContainer
+                            : theme.colorScheme.tertiaryContainer,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    bill == null ? 'Estimated' : 'Actual',
+                    bill == null
+                        ? 'Estimated'
+                        : bill.source == 'estimate'
+                            ? 'Estimated'
+                            : 'Actual',
                     style: theme.textTheme.labelSmall,
                   ),
                 ),

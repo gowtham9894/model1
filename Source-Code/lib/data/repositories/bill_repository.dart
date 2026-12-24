@@ -26,9 +26,25 @@ class BillRepository {
             tariffReference: bill.tariffReference,
             calculationDate: bill.calculationDate,
             actualBillAmount: bill.actualBillAmount,
+            breakdownJson: bill.breakdownJson,
+            tariffVersion: bill.tariffVersion,
+            source: bill.source,
+            additionalMetadata: bill.additionalMetadata,
+            duplicateKey: bill.duplicateKey,
           )
         : bill;
     final db = await database.database;
+    if (record.duplicateKey != null) {
+      final existing = await db.query(
+        'bills',
+        where: 'duplicate_key = ?',
+        whereArgs: [record.duplicateKey],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        throw StateError('This bill has already been saved.');
+      }
+    }
     await db.insert(
       'bills',
       record.toMap(),

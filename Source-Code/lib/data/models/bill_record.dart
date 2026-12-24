@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class BillRecord {
   const BillRecord({
     required this.id,
@@ -12,6 +14,11 @@ class BillRecord {
     required this.tariffReference,
     required this.calculationDate,
     this.actualBillAmount,
+    this.breakdownJson,
+    this.tariffVersion,
+    this.source = 'estimate',
+    this.additionalMetadata,
+    this.duplicateKey,
   });
 
   final String id;
@@ -26,6 +33,11 @@ class BillRecord {
   final String tariffReference;
   final DateTime calculationDate;
   final double? actualBillAmount;
+  final String? breakdownJson;
+  final String? tariffVersion;
+  final String source;
+  final Map<String, dynamic>? additionalMetadata;
+  final String? duplicateKey;
 
   void validate() {
     if (billingPeriodEnd.isBefore(billingPeriodStart)) {
@@ -58,6 +70,13 @@ class BillRecord {
         'tariff_reference': tariffReference,
         'calculation_date': calculationDate.toIso8601String(),
         'actual_bill_amount': actualBillAmount,
+        'breakdown_json': breakdownJson,
+        'tariff_version': tariffVersion,
+        'source': source,
+        'additional_metadata': additionalMetadata == null
+            ? null
+            : jsonEncode(additionalMetadata),
+        'duplicate_key': duplicateKey,
       };
 
   factory BillRecord.fromMap(Map<String, Object?> map) => BillRecord(
@@ -75,5 +94,13 @@ class BillRecord {
         tariffReference: map['tariff_reference'] as String,
         calculationDate: DateTime.parse(map['calculation_date'] as String),
         actualBillAmount: (map['actual_bill_amount'] as num?)?.toDouble(),
+        breakdownJson: map['breakdown_json'] as String?,
+        tariffVersion: map['tariff_version'] as String?,
+        source: map['source'] as String? ?? 'estimate',
+        additionalMetadata: map['additional_metadata'] == null
+            ? null
+            : (jsonDecode(map['additional_metadata'] as String)
+                as Map<String, dynamic>?),
+        duplicateKey: map['duplicate_key'] as String?,
       );
 }
