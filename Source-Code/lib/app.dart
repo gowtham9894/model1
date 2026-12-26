@@ -13,8 +13,7 @@ class ThemeModeScope extends InheritedNotifier<ValueNotifier<ThemeMode>> {
   }) : super(notifier: notifier);
 
   static ValueNotifier<ThemeMode> of(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<ThemeModeScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<ThemeModeScope>();
     assert(scope != null, 'No ThemeModeScope found in context');
     return scope!.notifier!;
   }
@@ -31,8 +30,8 @@ class AppControllerScope extends InheritedNotifier<AppController> {
   }) : super(notifier: controller);
 
   static AppController of(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<AppControllerScope>();
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<AppControllerScope>();
     assert(scope != null, 'No AppControllerScope found in context');
     return scope!.notifier!;
   }
@@ -52,15 +51,26 @@ class HomeManagementApp extends StatefulWidget {
 class _HomeManagementAppState extends State<HomeManagementApp> {
   final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.system);
   final AppController _appController = AppController();
+  bool _themeSynced = false;
 
   @override
   void initState() {
     super.initState();
+    _appController.addListener(_syncTheme);
     _appController.load();
+  }
+
+  void _syncTheme() {
+    final settings = _appController.state?.settings;
+    if (settings != null && !_themeSynced) {
+      _themeSynced = true;
+      _themeMode.value = settings.themeMode;
+    }
   }
 
   @override
   void dispose() {
+    _appController.removeListener(_syncTheme);
     _appController.dispose();
     _themeMode.dispose();
     super.dispose();

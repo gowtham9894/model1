@@ -21,6 +21,29 @@ class HouseholdSettings {
   final String? meterNumber;
   final Map<String, Object> preferences;
 
+  HouseholdSettings copyWith({
+    String? id,
+    String? userProfile,
+    String? householdName,
+    int? householdSize,
+    String? location,
+    String? electricityProvider,
+    String? tariffCategory,
+    String? meterNumber,
+    Map<String, Object>? preferences,
+  }) =>
+      HouseholdSettings(
+        id: id ?? this.id,
+        userProfile: userProfile ?? this.userProfile,
+        householdName: householdName ?? this.householdName,
+        householdSize: householdSize ?? this.householdSize,
+        location: location ?? this.location,
+        electricityProvider: electricityProvider ?? this.electricityProvider,
+        tariffCategory: tariffCategory ?? this.tariffCategory,
+        meterNumber: meterNumber ?? this.meterNumber,
+        preferences: preferences ?? this.preferences,
+      );
+
   void validate() {
     if (householdSize < 1) {
       throw ArgumentError('Household size must be positive.');
