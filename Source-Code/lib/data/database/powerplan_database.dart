@@ -6,7 +6,7 @@ class PowerPlanDatabase {
   PowerPlanDatabase({this.path = 'powerplan.db', DatabaseFactory? factory})
       : _factory = factory;
 
-  static const currentVersion = 3;
+  static const currentVersion = 4;
   final String path;
   final DatabaseFactory? _factory;
   Database? _database;
@@ -249,9 +249,16 @@ class PowerPlanDatabase {
           description TEXT NOT NULL,
           category TEXT NOT NULL,
           estimated_units_saved REAL NOT NULL,
-          estimated_money_saved REAL NOT NULL,
+          estimated_money_saved REAL,
           created_at TEXT NOT NULL,
           is_completed INTEGER NOT NULL DEFAULT 0
+          ,is_dismissed INTEGER NOT NULL DEFAULT 0
+          ,reason TEXT NOT NULL DEFAULT ''
+          ,suggested_action TEXT NOT NULL DEFAULT ''
+          ,appliance_id TEXT
+          ,appliance_name TEXT
+          ,priority TEXT NOT NULL DEFAULT 'medium'
+          ,assumptions TEXT NOT NULL DEFAULT ''
         )
       ''');
       await txn.execute('''
@@ -303,6 +310,35 @@ class PowerPlanDatabase {
     }
     if (oldVersion < 3) {
       await db.execute('ALTER TABLE tariffs ADD COLUMN expiry_date TEXT');
+    }
+    if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations '
+        'ADD COLUMN is_dismissed INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations '
+        "ADD COLUMN reason TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations '
+        "ADD COLUMN suggested_action TEXT NOT NULL DEFAULT ''",
+      );
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations ADD COLUMN appliance_id TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations '
+        'ADD COLUMN appliance_name TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations '
+        "ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'",
+      );
+      await db.execute(
+        'ALTER TABLE energy_saving_recommendations '
+        "ADD COLUMN assumptions TEXT NOT NULL DEFAULT ''",
+      );
     }
   }
 }

@@ -23,6 +23,13 @@ class EnergySavingRepository {
       estimatedMoneySaved: recommendation.estimatedMoneySaved,
       createdAt: recommendation.createdAt,
       isCompleted: recommendation.isCompleted,
+      isDismissed: recommendation.isDismissed,
+      reason: recommendation.reason,
+      suggestedAction: recommendation.suggestedAction,
+      applianceId: recommendation.applianceId,
+      applianceName: recommendation.applianceName,
+      priority: recommendation.priority,
+      assumptions: recommendation.assumptions,
     );
     final db = await database.database;
     await db.insert(
@@ -36,6 +43,13 @@ class EnergySavingRepository {
         'estimated_money_saved': saved.estimatedMoneySaved,
         'created_at': saved.createdAt.toIso8601String(),
         'is_completed': saved.isCompleted ? 1 : 0,
+        'is_dismissed': saved.isDismissed ? 1 : 0,
+        'reason': saved.reason,
+        'suggested_action': saved.suggestedAction,
+        'appliance_id': saved.applianceId,
+        'appliance_name': saved.applianceName,
+        'priority': saved.priority,
+        'assumptions': saved.assumptions,
       },
       conflictAlgorithm: ConflictAlgorithm.abort,
     );
@@ -57,10 +71,37 @@ class EnergySavingRepository {
               estimatedUnitsSaved:
                   (map['estimated_units_saved'] as num).toDouble(),
               estimatedMoneySaved:
-                  (map['estimated_money_saved'] as num).toDouble(),
+                  (map['estimated_money_saved'] as num?)?.toDouble(),
               createdAt: DateTime.parse(map['created_at'] as String),
               isCompleted: (map['is_completed'] as int) == 1,
+              isDismissed: (map['is_dismissed'] as int?) == 1,
+              reason: map['reason'] as String? ?? '',
+              suggestedAction: map['suggested_action'] as String? ?? '',
+              applianceId: map['appliance_id'] as String?,
+              applianceName: map['appliance_name'] as String?,
+              priority: map['priority'] as String? ?? 'medium',
+              assumptions: map['assumptions'] as String? ?? '',
             ))
         .toList();
+  }
+
+  Future<EnergySavingRecommendation> updateStatus(
+    EnergySavingRecommendation recommendation,
+  ) async {
+    recommendation.validate();
+    final db = await database.database;
+    final count = await db.update(
+      'energy_saving_recommendations',
+      {
+        'is_completed': recommendation.isCompleted ? 1 : 0,
+        'is_dismissed': recommendation.isDismissed ? 1 : 0,
+      },
+      where: 'id = ?',
+      whereArgs: [recommendation.id],
+    );
+    if (count == 0) {
+      throw StateError('Recommendation not found: ${recommendation.id}');
+    }
+    return recommendation;
   }
 }

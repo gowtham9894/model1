@@ -7,11 +7,13 @@ import 'package:home_management/data/models/bill_record.dart';
 import 'package:home_management/data/models/consumption_history.dart';
 import 'package:home_management/data/models/meter_reading.dart';
 import 'package:home_management/data/models/tariff_slab.dart';
+import 'package:home_management/data/models/energy_saving_recommendation.dart';
 import 'package:home_management/data/repositories/appliance_repository.dart';
 import 'package:home_management/data/repositories/bill_repository.dart';
 import 'package:home_management/data/repositories/consumption_history_repository.dart';
 import 'package:home_management/data/repositories/meter_reading_repository.dart';
 import 'package:home_management/data/repositories/tariff_repository.dart';
+import 'package:home_management/data/repositories/energy_saving_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -164,6 +166,40 @@ void main() {
     ));
     expect(actual.source, 'meter');
     expect((await consumptionRepository.getAll()).length, 1);
+    await database.close();
+  });
+
+  test('recommendation completion and dismissal persist', () async {
+    final database = makeDatabase();
+    final repository = EnergySavingRepository(database);
+    final recommendation = await repository.add(
+      EnergySavingRecommendation(
+        id: '',
+        title: 'Reduce AC usage',
+        description: 'Test recommendation',
+        category: 'Air conditioning',
+        estimatedUnitsSaved: 30,
+        estimatedMoneySaved: 180,
+        createdAt: DateTime(2026, 6, 1),
+        reason: 'The AC is a high consumer.',
+        suggestedAction: 'Reduce daily usage.',
+        priority: 'high',
+        assumptions: 'Reduces usage by one hour per day.',
+      ),
+    );
+
+    await repository.updateStatus(
+      recommendation.copyWith(isCompleted: true),
+    );
+    var saved = (await repository.getAll()).single;
+    expect(saved.isCompleted, isTrue);
+
+    await repository.updateStatus(
+      saved.copyWith(isDismissed: true),
+    );
+    saved = (await repository.getAll()).single;
+    expect(saved.isCompleted, isTrue);
+    expect(saved.isDismissed, isTrue);
     await database.close();
   });
 

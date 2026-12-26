@@ -5,6 +5,8 @@ import '../../data/models/consumption_history.dart';
 import '../../data/models/meter_reading.dart';
 import '../../data/models/tariff_slab.dart';
 import '../../data/services/forecast_engine.dart';
+import '../../data/services/smart_savings_engine.dart';
+import '../../data/models/energy_saving_recommendation.dart';
 import '../appliances/appliance_metrics.dart';
 
 class MonthlyConsumption {
@@ -30,6 +32,7 @@ class DashboardData {
     required this.actualBill,
     required this.recentReadings,
     required this.forecast,
+    required this.recommendations,
   });
 
   final double currentKwh;
@@ -41,6 +44,7 @@ class DashboardData {
   final BillRecord? actualBill;
   final List<MeterReading> recentReadings;
   final ForecastResult forecast;
+  final List<EnergySavingRecommendation> recommendations;
 
   double get consumptionDifference => currentKwh - previousKwh;
 }
@@ -100,6 +104,17 @@ abstract final class DashboardDataBuilder {
     final orderedReadings = [...readings]
       ..sort((a, b) => b.readingDate.compareTo(a.readingDate));
 
+    final recommendations = const SmartSavingsEngine()
+        .generate(
+          now: now,
+          appliances: appliances,
+          readings: readings,
+          tariffs: tariffs,
+          settings: settings,
+        )
+        .take(3)
+        .toList();
+
     return DashboardData(
       currentKwh: forecast.currentMonthObservedKwh ?? 0,
       previousKwh: forecast.previousMonthKwh ?? 0,
@@ -110,6 +125,7 @@ abstract final class DashboardDataBuilder {
       actualBill: actualBills.isEmpty ? null : actualBills.first,
       recentReadings: orderedReadings.take(6).toList(),
       forecast: forecast,
+      recommendations: recommendations,
     );
   }
 }

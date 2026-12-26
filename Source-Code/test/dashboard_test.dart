@@ -82,6 +82,8 @@ void main() {
     expect(data.monthlyConsumption, hasLength(2));
     expect(data.monthlyConsumption.first.isForecast, isFalse);
     expect(data.monthlyConsumption.last.isForecast, isTrue);
+    expect(data.recommendations, isNotEmpty);
+    expect(data.recommendations.length, lessThanOrEqualTo(3));
   });
 
   test('dashboard data handles empty records', () {

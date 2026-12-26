@@ -12,6 +12,7 @@ import '../../data/repositories/energy_saving_repository.dart';
 import '../../data/repositories/meter_reading_repository.dart';
 import '../../data/repositories/tariff_repository.dart';
 import '../../data/services/forecast_engine.dart';
+import '../../data/services/smart_savings_engine.dart';
 import 'dashboard_data.dart';
 import 'widgets/dashboard_summary_card.dart';
 import 'widgets/monthly_consumption_chart.dart';
@@ -59,7 +60,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final history = await ConsumptionHistoryRepository(database).getAll();
       final tariffs = await TariffRepository(database).getTariffs();
       final bills = await BillRepository(database).getBills();
-      final recommendations = await EnergySavingRepository(database).getAll();
+      final savedRecommendations =
+          await EnergySavingRepository(database).getAll();
+      final generatedRecommendations = const SmartSavingsEngine().generate(
+        now: now,
+        appliances: appliances,
+        readings: readings,
+        tariffs: tariffs,
+        settings: controller.state?.settings ?? const BillingSettings(),
+      );
+      final savedById = {
+        for (final item in savedRecommendations) item.id: item,
+      };
+      final recommendations = generatedRecommendations
+          .map((item) {
+            final saved = savedById[item.id];
+            return saved == null
+                ? item
+                : item.copyWith(
+                    isCompleted: saved.isCompleted,
+                    isDismissed: saved.isDismissed,
+                  );
+          })
+          .where((item) => !item.isDismissed)
+          .take(3)
+          .toList();
       if (!mounted) return;
       setState(() {
         _data = DashboardDataBuilder.build(
