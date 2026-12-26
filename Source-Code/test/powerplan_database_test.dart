@@ -109,7 +109,7 @@ void main() {
     final database = makeDatabase();
     final repository = TariffRepository(database);
 
-    const slab = TariffSlab(
+    final slab = TariffSlab(
       id: 'test-slab',
       label: 'Test slab',
       minKwh: 0,
@@ -118,9 +118,15 @@ void main() {
       fixedCharge: 50,
       provider: 'Test provider',
       region: 'Tamil Nadu',
+      effectiveDate: DateTime(2026, 1, 1),
+      expiryDate: DateTime(2026, 12, 31),
     );
     await repository.saveTariff(slab);
     expect((await repository.getTariffs()).length, 1);
+    expect((await repository.getTariffs()).single.expiryDate,
+        DateTime(2026, 12, 31));
+    expect(await repository.getActiveTariff(DateTime(2026, 12, 30)), isNotNull);
+    expect(await repository.getActiveTariff(DateTime(2027, 1, 1)), isNull);
 
     final invalid = slab.copyWith(maxKwh: 0);
     expect(invalid.validate, throwsArgumentError);
@@ -130,8 +136,7 @@ void main() {
   test('bill records and consumption history persist', () async {
     final database = makeDatabase();
     final billRepository = BillRepository(database);
-    final consumptionRepository =
-        ConsumptionHistoryRepository(database);
+    final consumptionRepository = ConsumptionHistoryRepository(database);
     final start = DateTime(2026, 1, 1);
     final end = DateTime(2026, 1, 31);
 
@@ -162,7 +167,8 @@ void main() {
     await database.close();
   });
 
-  test('sample data initializes once and database persists on reopen', () async {
+  test('sample data initializes once and database persists on reopen',
+      () async {
     const path = 'powerplan_persistence_test.db';
     final factory = databaseFactoryFfi;
     await factory.deleteDatabase(path);

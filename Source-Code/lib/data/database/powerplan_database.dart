@@ -6,7 +6,7 @@ class PowerPlanDatabase {
   PowerPlanDatabase({this.path = 'powerplan.db', DatabaseFactory? factory})
       : _factory = factory;
 
-  static const currentVersion = 2;
+  static const currentVersion = 3;
   final String path;
   final DatabaseFactory? _factory;
   Database? _database;
@@ -133,7 +133,8 @@ class PowerPlanDatabase {
         'id': 'sample-meter-previous',
         'previous_reading': 1000.0,
         'current_reading': 1125.0,
-        'reading_date': now.subtract(const Duration(days: 30)).toIso8601String(),
+        'reading_date':
+            now.subtract(const Duration(days: 30)).toIso8601String(),
         'billing_period_start':
             now.subtract(const Duration(days: 30)).toIso8601String(),
         'billing_period_end': now.toIso8601String(),
@@ -190,6 +191,7 @@ class PowerPlanDatabase {
           provider TEXT,
           region TEXT,
           effective_date TEXT,
+          expiry_date TEXT,
           calculation_method TEXT NOT NULL DEFAULT 'progressive',
           is_active INTEGER NOT NULL DEFAULT 1
         )
@@ -298,6 +300,9 @@ class PowerPlanDatabase {
         'CREATE UNIQUE INDEX IF NOT EXISTS uq_bills_duplicate_key '
         'ON bills(duplicate_key) WHERE duplicate_key IS NOT NULL',
       );
+    }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE tariffs ADD COLUMN expiry_date TEXT');
     }
   }
 }

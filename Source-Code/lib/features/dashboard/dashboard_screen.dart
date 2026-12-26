@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/models/billing_settings.dart';
 import '../../data/models/energy_saving_recommendation.dart';
 import '../../data/repositories/appliance_repository.dart';
 import '../../data/repositories/bill_repository.dart';
@@ -10,6 +11,7 @@ import '../../data/repositories/consumption_history_repository.dart';
 import '../../data/repositories/energy_saving_repository.dart';
 import '../../data/repositories/meter_reading_repository.dart';
 import '../../data/repositories/tariff_repository.dart';
+import '../../data/services/forecast_engine.dart';
 import 'dashboard_data.dart';
 import 'widgets/dashboard_summary_card.dart';
 import 'widgets/monthly_consumption_chart.dart';
@@ -48,19 +50,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _error = null;
     });
     try {
-      final database = AppControllerScope.of(context).database;
+      final controller = AppControllerScope.of(context);
+      final database = controller.database;
       await database.initializeSampleData();
       final now = DateTime.now();
-      final appliances =
-          await ApplianceRepository(database).getAllAppliances();
-      final readings =
-          await MeterReadingRepository(database).getAllReadings();
-      final history =
-          await ConsumptionHistoryRepository(database).getAll();
+      final appliances = await ApplianceRepository(database).getAllAppliances();
+      final readings = await MeterReadingRepository(database).getAllReadings();
+      final history = await ConsumptionHistoryRepository(database).getAll();
       final tariffs = await TariffRepository(database).getTariffs();
       final bills = await BillRepository(database).getBills();
-      final recommendations =
-          await EnergySavingRepository(database).getAll();
+      final recommendations = await EnergySavingRepository(database).getAll();
       if (!mounted) return;
       setState(() {
         _data = DashboardDataBuilder.build(
@@ -70,6 +69,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           history: history,
           tariffs: tariffs,
           bills: bills,
+          settings: controller.state?.settings ?? const BillingSettings(),
         );
         _recommendations = recommendations;
         _loading = false;
@@ -155,8 +155,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (data == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final now = DateTime.now();
-    final difference = data.consumptionDifference;
-    final differenceColor = difference <= 0
+    final forecastKwh = data.forecast.currentMonthForecastKwh;
+    final previousKwh = data.forecast.previousMonthKwh;
+    final difference = forecastKwh == null || previousKwh == null
+        ? null
+        : forecastKwh - previousKwh;
+    final differenceColor = (difference ?? 0) <= 0
         ? AppTheme.statusOf(context).safe
         : AppTheme.statusOf(context).warning;
 
@@ -188,40 +192,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
               childAspectRatio: wide ? 1.55 : 1.25,
               children: [
                 DashboardSummaryCard(
-                  label: 'This month',
-                  value: Formatters.kwh(data.currentKwh),
-                  subtitle: data.recentReadings.isEmpty
-                      ? 'Appliance estimate'
-                      : 'From stored readings',
+                  label: 'Forecast usage',
+                  value: forecastKwh == null
+                      ? 'Not available'
+                      : Formatters.kwh(forecastKwh),
+                  subtitle: data.currentKwh > 0
+                      ? '${Formatters.kwh(data.currentKwh)} recorded so far'
+                      : 'Add a current-month meter reading',
                   icon: Icons.bolt_outlined,
                 ),
                 DashboardSummaryCard(
-                  label: 'Estimated bill',
-                  value: Formatters.currency(
-                    data.actualBill?.actualBillAmount ??
-                        data.actualBill?.totalBill ??
-                        data.estimatedBill?.totalBill ??
-                        0,
-                  ),
-                  subtitle: data.actualBill == null
-                      ? 'Estimated'
-                      : 'Actual bill record',
+                  label: 'Predicted bill',
+                  value: data.forecast.currentMonthBill == null
+                      ? 'Not available'
+                      : Formatters.currency(data.forecast.currentMonthBill!),
+                  subtitle: data.forecast.currentMonthBill == null
+                      ? 'A valid tariff is required'
+                      : data.forecast.tariffWarning ??
+                          'Forecast · not an actual bill',
                   icon: Icons.receipt_long_outlined,
                   valueColor: theme.colorScheme.primary,
                 ),
                 DashboardSummaryCard(
                   label: 'Previous month',
-                  value: Formatters.kwh(data.previousKwh),
-                  subtitle: data.previousKwh == 0
-                      ? 'No stored reading'
-                      : 'Stored consumption',
+                  value: previousKwh == null
+                      ? 'Not available'
+                      : Formatters.kwh(previousKwh),
+                  subtitle: 'Completed meter data',
                   icon: Icons.calendar_month_outlined,
                 ),
                 DashboardSummaryCard(
-                  label: 'Month difference',
-                  value: '${difference >= 0 ? '+' : ''}${Formatters.kwh(difference)}',
-                  subtitle: 'Compared with previous month',
-                  icon: Icons.compare_arrows,
+                  label: 'Consumption trend',
+                  value: difference == null
+                      ? 'Not available'
+                      : '${difference >= 0 ? '+' : ''}${Formatters.kwh(difference)}',
+                  subtitle: _trendLabel(data.forecast.trend),
+                  icon: _trendIcon(data.forecast.trend),
                   valueColor: differenceColor,
                 ),
               ],
@@ -288,7 +294,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'kWh • Last six months',
+              'kWh • Completed history and current forecast',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -303,14 +309,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _billCard(BuildContext context, DashboardData data) {
     final theme = Theme.of(context);
-    final start = data.recentReadings.isEmpty
-        ? DateTime.now()
-        : data.recentReadings.first.billingPeriodStart;
-    final end = data.recentReadings.isEmpty
-        ? DateTime.now()
-        : data.recentReadings.first.billingPeriodEnd;
     final bill = data.actualBill;
-    final estimate = data.estimatedBill;
+    final forecast = data.forecast;
+    final periodEnd = DateTime(
+      forecast.currentMonth.year,
+      forecast.currentMonth.month + 1,
+      0,
+    );
 
     return Card(
       child: Padding(
@@ -322,7 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Bill Overview',
+                    'Current Month Forecast',
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
@@ -333,17 +338,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   decoration: BoxDecoration(
                     color: bill == null
                         ? theme.colorScheme.primaryContainer
-                        : bill.source == 'estimate'
-                            ? theme.colorScheme.primaryContainer
-                            : theme.colorScheme.tertiaryContainer,
+                        : theme.colorScheme.tertiaryContainer,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    bill == null
-                        ? 'Estimated'
-                        : bill.source == 'estimate'
-                            ? 'Estimated'
-                            : 'Actual',
+                    bill == null ? 'Forecast' : 'Forecast + actual',
                     style: theme.textTheme.labelSmall,
                   ),
                 ),
@@ -351,27 +350,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              '${Formatters.date(start)} – ${Formatters.date(end)}',
+              '${Formatters.date(forecast.currentMonth)} – ${Formatters.date(periodEnd)}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 14),
-            _billRow(context, 'Units',
-                bill == null ? Formatters.kwh(data.currentKwh) : Formatters.kwh(bill.unitsConsumed)),
-            _billRow(context, 'Energy charge',
-                bill == null ? Formatters.currency(estimate?.energyCharge ?? 0) : Formatters.currency(bill.energyCharges)),
-            _billRow(context, 'Fixed charge',
-                bill == null ? Formatters.currency(estimate?.fixedCharge ?? 0) : Formatters.currency(bill.fixedCharges)),
-            _billRow(context, 'Additional',
-                bill == null ? '₹0.00' : Formatters.currency(bill.additionalCharges)),
+            _billRow(
+              context,
+              'Projected usage',
+              forecast.currentMonthForecastKwh == null
+                  ? 'Not available'
+                  : Formatters.kwh(forecast.currentMonthForecastKwh!),
+            ),
+            if (bill != null)
+              _billRow(
+                context,
+                'Saved actual bill',
+                Formatters.currency(bill.actualBillAmount ?? bill.totalBill),
+              ),
             const Divider(),
             _billRow(
               context,
-              'Total',
-              bill == null
-                  ? Formatters.currency(estimate?.totalBill ?? 0)
-                  : Formatters.currency(bill.actualBillAmount ?? bill.totalBill),
+              'Predicted total',
+              forecast.currentMonthBill == null
+                  ? 'Not available'
+                  : Formatters.currency(forecast.currentMonthBill!),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -386,6 +390,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+
+  String _trendLabel(ConsumptionTrend trend) => switch (trend) {
+        ConsumptionTrend.increasing => 'Increasing',
+        ConsumptionTrend.decreasing => 'Decreasing',
+        ConsumptionTrend.stable => 'Stable',
+        ConsumptionTrend.unavailable => 'Not enough history',
+      };
+
+  IconData _trendIcon(ConsumptionTrend trend) => switch (trend) {
+        ConsumptionTrend.increasing => Icons.trending_up,
+        ConsumptionTrend.decreasing => Icons.trending_down,
+        ConsumptionTrend.stable => Icons.trending_flat,
+        ConsumptionTrend.unavailable => Icons.show_chart,
+      };
 
   Widget _billRow(BuildContext context, String label, String value) {
     return Padding(
@@ -414,7 +432,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             if (data.registeredApplianceCount == 0)
-              const Text('No appliances registered. Add appliances to estimate your consumption.')
+              const Text(
+                  'No appliances registered. Add appliances to estimate your consumption.')
             else ...[
               Text('${data.registeredApplianceCount} registered appliances'),
               const SizedBox(height: 6),
@@ -441,19 +460,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _recommendationsCard(BuildContext context) {
     final theme = Theme.of(context);
-    final recommendations = _recommendations
-        .where((item) => !item.isCompleted)
-        .take(3)
-        .toList();
+    final recommendations =
+        _recommendations.where((item) => !item.isCompleted).take(3).toList();
     final items = recommendations.isEmpty
         ? const [
             'Reduce unnecessary AC and heater usage',
             'Switch off unused appliances',
             'Monitor high-consumption appliances',
           ]
-        : recommendations
-            .map((item) => item.title)
-            .toList();
+        : recommendations.map((item) => item.title).toList();
 
     return Card(
       child: Padding(
@@ -474,8 +489,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.eco_outlined,
-                            size: 18,
-                            color: theme.colorScheme.primary),
+                            size: 18, color: theme.colorScheme.primary),
                         const SizedBox(width: 8),
                         Expanded(child: Text(item)),
                       ],
@@ -507,7 +521,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Text(
               'Quick Actions',
-              style: Theme.of(context).textTheme.titleMedium
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),

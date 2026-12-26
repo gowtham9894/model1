@@ -77,8 +77,11 @@ void main() {
     expect(data.currentKwh, 150);
     expect(data.previousKwh, 125);
     expect(data.consumptionDifference, 25);
-    expect(data.monthlyConsumption.length, 6);
-    expect(data.estimatedBill, isNotNull);
+    expect(data.forecast.currentMonthForecastKwh, 300);
+    expect(data.forecast.currentMonthBill, isNotNull);
+    expect(data.monthlyConsumption, hasLength(2));
+    expect(data.monthlyConsumption.first.isForecast, isFalse);
+    expect(data.monthlyConsumption.last.isForecast, isTrue);
   });
 
   test('dashboard data handles empty records', () {
@@ -94,7 +97,8 @@ void main() {
     expect(data.currentKwh, 0);
     expect(data.previousKwh, 0);
     expect(data.highestAppliance, isNull);
-    expect(data.monthlyConsumption.length, 6);
+    expect(data.forecast.currentMonthForecastKwh, isNull);
+    expect(data.monthlyConsumption, isEmpty);
   });
 
   testWidgets('monthly consumption chart shows empty guidance', (tester) async {

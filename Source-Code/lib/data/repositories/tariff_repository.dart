@@ -31,11 +31,14 @@ class TariffRepository {
 
   Future<TariffSlab?> getActiveTariff([DateTime? date]) async {
     final at = date ?? DateTime.now();
+    final expiryCheck = DateTime(at.year, at.month, at.day);
     final db = await database.database;
     final rows = await db.query(
       'tariffs',
-      where: 'is_active = 1 AND (effective_date IS NULL OR effective_date <= ?)',
-      whereArgs: [at.toIso8601String()],
+      where: 'is_active = 1 '
+          'AND (effective_date IS NULL OR effective_date <= ?) '
+          'AND (expiry_date IS NULL OR expiry_date >= ?)',
+      whereArgs: [at.toIso8601String(), expiryCheck.toIso8601String()],
       orderBy: 'effective_date DESC, min_kwh ASC',
       limit: 1,
     );
@@ -100,6 +103,7 @@ class TariffRepository {
         'provider': tariff.provider,
         'region': tariff.region,
         'effective_date': tariff.effectiveDate?.toIso8601String(),
+        'expiry_date': tariff.expiryDate?.toIso8601String(),
         'calculation_method': tariff.calculationMethod,
         'is_active': 1,
       };
@@ -116,6 +120,9 @@ class TariffRepository {
         effectiveDate: map['effective_date'] == null
             ? null
             : DateTime.parse(map['effective_date'] as String),
+        expiryDate: map['expiry_date'] == null
+            ? null
+            : DateTime.parse(map['expiry_date'] as String),
         calculationMethod:
             map['calculation_method'] as String? ?? 'progressive',
       );

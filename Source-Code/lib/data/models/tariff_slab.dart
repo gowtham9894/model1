@@ -10,6 +10,7 @@ class TariffSlab {
     this.provider,
     this.region,
     this.effectiveDate,
+    this.expiryDate,
     this.calculationMethod = 'progressive',
   });
 
@@ -22,6 +23,7 @@ class TariffSlab {
   final String? provider;
   final String? region;
   final DateTime? effectiveDate;
+  final DateTime? expiryDate;
   final String calculationMethod;
 
   double get widthKwh => (maxKwh ?? 0) - minKwh;
@@ -39,8 +41,12 @@ class TariffSlab {
     if (!fixedCharge.isFinite || fixedCharge < 0) {
       throw ArgumentError('Fixed charges must be non-negative.');
     }
-    if (maxKwh != null &&
-        (!maxKwh!.isFinite || maxKwh! <= minKwh)) {
+    if (effectiveDate != null &&
+        expiryDate != null &&
+        expiryDate!.isBefore(effectiveDate!)) {
+      throw ArgumentError('Tariff expiry cannot precede its effective date.');
+    }
+    if (maxKwh != null && (!maxKwh!.isFinite || maxKwh! <= minKwh)) {
       throw ArgumentError('Maximum units must be greater than minimum units.');
     }
   }
@@ -56,6 +62,8 @@ class TariffSlab {
     String? provider,
     String? region,
     DateTime? effectiveDate,
+    DateTime? expiryDate,
+    bool clearExpiryDate = false,
     String? calculationMethod,
   }) {
     return TariffSlab(
@@ -68,6 +76,7 @@ class TariffSlab {
       provider: provider ?? this.provider,
       region: region ?? this.region,
       effectiveDate: effectiveDate ?? this.effectiveDate,
+      expiryDate: clearExpiryDate ? null : (expiryDate ?? this.expiryDate),
       calculationMethod: calculationMethod ?? this.calculationMethod,
     );
   }
@@ -82,6 +91,7 @@ class TariffSlab {
         'provider': provider,
         'region': region,
         'effectiveDate': effectiveDate?.toIso8601String(),
+        'expiryDate': expiryDate?.toIso8601String(),
         'calculationMethod': calculationMethod,
       };
 
@@ -97,6 +107,9 @@ class TariffSlab {
         effectiveDate: json['effectiveDate'] == null
             ? null
             : DateTime.parse(json['effectiveDate'] as String),
+        expiryDate: json['expiryDate'] == null
+            ? null
+            : DateTime.parse(json['expiryDate'] as String),
         calculationMethod:
             json['calculationMethod'] as String? ?? 'progressive',
       );
