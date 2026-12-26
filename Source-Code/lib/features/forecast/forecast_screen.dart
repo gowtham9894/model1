@@ -133,31 +133,62 @@ class _ForecastScreenState extends State<ForecastScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        SegmentedButton<_ForecastPeriod>(
-          segments: [
-            const ButtonSegment(
-              value: _ForecastPeriod.currentMonth,
-              label: Text('This month'),
-              icon: Icon(Icons.today_outlined),
-            ),
-            ButtonSegment(
-              value: _ForecastPeriod.nextMonth,
-              label: const Text('Next month'),
-              icon: const Icon(Icons.calendar_month_outlined),
-              enabled: result.canForecastNextMonth,
-            ),
-            ButtonSegment(
-              value: _ForecastPeriod.nextThreeMonths,
-              label: const Text('Next 3 months'),
-              icon: const Icon(Icons.date_range_outlined),
-              enabled: result.canForecastNextThreeMonths,
-            ),
-          ],
-          selected: {_period},
-          onSelectionChanged: (selection) {
-            setState(() => _period = selection.first);
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 560) {
+              return DropdownButtonFormField<_ForecastPeriod>(
+                initialValue: _period,
+                isExpanded: true,
+                decoration:
+                    const InputDecoration(labelText: 'Forecast period'),
+                items: [
+                  const DropdownMenuItem(
+                    value: _ForecastPeriod.currentMonth,
+                    child: Text('This month'),
+                  ),
+                  DropdownMenuItem(
+                    value: _ForecastPeriod.nextMonth,
+                    enabled: result.canForecastNextMonth,
+                    child: const Text('Next month'),
+                  ),
+                  DropdownMenuItem(
+                    value: _ForecastPeriod.nextThreeMonths,
+                    enabled: result.canForecastNextThreeMonths,
+                    child: const Text('Next 3 months'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _period = value);
+                },
+              );
+            }
+            return SegmentedButton<_ForecastPeriod>(
+              segments: [
+                const ButtonSegment(
+                  value: _ForecastPeriod.currentMonth,
+                  label: Text('This month'),
+                  icon: Icon(Icons.today_outlined),
+                ),
+                ButtonSegment(
+                  value: _ForecastPeriod.nextMonth,
+                  label: const Text('Next month'),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  enabled: result.canForecastNextMonth,
+                ),
+                ButtonSegment(
+                  value: _ForecastPeriod.nextThreeMonths,
+                  label: const Text('Next 3 months'),
+                  icon: const Icon(Icons.date_range_outlined),
+                  enabled: result.canForecastNextThreeMonths,
+                ),
+              ],
+              selected: {_period},
+              onSelectionChanged: (selection) {
+                setState(() => _period = selection.first);
+              },
+              showSelectedIcon: false,
+            );
           },
-          showSelectedIcon: false,
         ),
         const SizedBox(height: 16),
         _forecastSummary(

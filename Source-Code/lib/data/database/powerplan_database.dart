@@ -150,6 +150,15 @@ class PowerPlanDatabase {
     });
   }
 
+  Future<void> markSampleDataInitialized() async {
+    final db = await database;
+    await db.insert(
+      'metadata',
+      {'key': 'sample_data_initialized', 'value': 'true'},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<void> _onCreate(Database db, int version) async {
     await db.transaction((txn) async {
       await txn.execute('''

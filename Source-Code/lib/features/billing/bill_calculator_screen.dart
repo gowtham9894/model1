@@ -308,31 +308,61 @@ class _BillCalculatorScreenState extends State<BillCalculatorScreen> {
                   ),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  label: Text('Meter readings'),
-                  icon: Icon(Icons.speed_outlined),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  label: Text('Manual units'),
-                  icon: Icon(Icons.edit_outlined),
-                ),
-              ],
-              selected: {_method},
-              onSelectionChanged: (values) {
-                setState(() {
-                  _method = values.first;
-                  _result = null;
-                });
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 440) {
+                  return DropdownButtonFormField<int>(
+                    initialValue: _method,
+                    isExpanded: true,
+                    decoration:
+                        const InputDecoration(labelText: 'Calculation method'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 0,
+                        child: Text('Meter readings'),
+                      ),
+                      DropdownMenuItem(
+                        value: 1,
+                        child: Text('Manual units'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() {
+                        _method = value;
+                        _result = null;
+                      });
+                    },
+                  );
+                }
+                return SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 0,
+                      label: Text('Meter readings'),
+                      icon: Icon(Icons.speed_outlined),
+                    ),
+                    ButtonSegment(
+                      value: 1,
+                      label: Text('Manual units'),
+                      icon: Icon(Icons.edit_outlined),
+                    ),
+                  ],
+                  selected: {_method},
+                  onSelectionChanged: (values) {
+                    setState(() {
+                      _method = values.first;
+                      _result = null;
+                    });
+                  },
+                );
               },
             ),
             const SizedBox(height: 12),
             if (_method == 0) ...[
               DropdownButtonFormField<MeterReading>(
                 initialValue: _previousReading,
+                isExpanded: true,
                 decoration:
                     const InputDecoration(labelText: 'Previous meter reading'),
                 items: _readings
@@ -352,6 +382,7 @@ class _BillCalculatorScreenState extends State<BillCalculatorScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<MeterReading>(
                 initialValue: _currentReading,
+                isExpanded: true,
                 decoration:
                     const InputDecoration(labelText: 'Current meter reading'),
                 items: _readings
@@ -438,6 +469,7 @@ class _BillCalculatorScreenState extends State<BillCalculatorScreen> {
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
               initialValue: selectedIndex.clamp(0, configurations.length - 1),
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Tariff configuration'),
               items: List.generate(configurations.length, (index) {
                 final tariff = configurations[index].first;
@@ -445,6 +477,8 @@ class _BillCalculatorScreenState extends State<BillCalculatorScreen> {
                   value: index,
                   child: Text(
                     '${tariff.provider ?? 'Custom tariff'} • ${tariff.region ?? 'Custom region'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 );
               }),

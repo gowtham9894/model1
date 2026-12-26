@@ -223,4 +223,20 @@ void main() {
     );
     await reopened.deleteDatabase();
   });
+
+  test('cleared databases do not reseed sample records', () async {
+    const path = 'powerplan_clear_data_test.db';
+    final factory = databaseFactoryFfi;
+    await factory.deleteDatabase(path);
+
+    final database = PowerPlanDatabase(path: path, factory: factory);
+    await database.initializeSampleData();
+    await database.deleteDatabase();
+    await database.markSampleDataInitialized();
+    await database.initializeSampleData();
+
+    expect(await ApplianceRepository(database).getAllAppliances(), isEmpty);
+    expect(await MeterReadingRepository(database).getAllReadings(), isEmpty);
+    await database.deleteDatabase();
+  });
 }

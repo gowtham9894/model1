@@ -192,6 +192,52 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 850;
+        final summaryColumns = constraints.maxWidth >= 1050
+            ? 4
+            : constraints.maxWidth >= 650
+                ? 2
+                : 1;
+        final summaryCards = <Widget>[
+          DashboardSummaryCard(
+            label: 'Forecast usage',
+            value: forecastKwh == null
+                ? 'Not available'
+                : Formatters.kwh(forecastKwh),
+            subtitle: data.currentKwh > 0
+                ? '${Formatters.kwh(data.currentKwh)} recorded so far'
+                : 'Add a current-month meter reading',
+            icon: Icons.bolt_outlined,
+          ),
+          DashboardSummaryCard(
+            label: 'Predicted bill',
+            value: data.forecast.currentMonthBill == null
+                ? 'Not available'
+                : Formatters.currency(data.forecast.currentMonthBill!),
+            subtitle: data.forecast.currentMonthBill == null
+                ? 'A valid tariff is required'
+                : data.forecast.tariffWarning ??
+                    'Forecast · not an actual bill',
+            icon: Icons.receipt_long_outlined,
+            valueColor: theme.colorScheme.primary,
+          ),
+          DashboardSummaryCard(
+            label: 'Previous month',
+            value: previousKwh == null
+                ? 'Not available'
+                : Formatters.kwh(previousKwh),
+            subtitle: 'Completed meter data',
+            icon: Icons.calendar_month_outlined,
+          ),
+          DashboardSummaryCard(
+            label: 'Consumption trend',
+            value: difference == null
+                ? 'Not available'
+                : '${difference >= 0 ? '+' : ''}${Formatters.kwh(difference)}',
+            subtitle: _trendLabel(data.forecast.trend),
+            icon: _trendIcon(data.forecast.trend),
+            valueColor: differenceColor,
+          ),
+        ];
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
@@ -208,54 +254,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            GridView.count(
-              crossAxisCount: wide ? 4 : 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
+            GridView.builder(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: summaryColumns,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: 168,
+              ),
+              itemCount: summaryCards.length,
+              itemBuilder: (context, index) => summaryCards[index],
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: wide ? 1.55 : 1.25,
-              children: [
-                DashboardSummaryCard(
-                  label: 'Forecast usage',
-                  value: forecastKwh == null
-                      ? 'Not available'
-                      : Formatters.kwh(forecastKwh),
-                  subtitle: data.currentKwh > 0
-                      ? '${Formatters.kwh(data.currentKwh)} recorded so far'
-                      : 'Add a current-month meter reading',
-                  icon: Icons.bolt_outlined,
-                ),
-                DashboardSummaryCard(
-                  label: 'Predicted bill',
-                  value: data.forecast.currentMonthBill == null
-                      ? 'Not available'
-                      : Formatters.currency(data.forecast.currentMonthBill!),
-                  subtitle: data.forecast.currentMonthBill == null
-                      ? 'A valid tariff is required'
-                      : data.forecast.tariffWarning ??
-                          'Forecast · not an actual bill',
-                  icon: Icons.receipt_long_outlined,
-                  valueColor: theme.colorScheme.primary,
-                ),
-                DashboardSummaryCard(
-                  label: 'Previous month',
-                  value: previousKwh == null
-                      ? 'Not available'
-                      : Formatters.kwh(previousKwh),
-                  subtitle: 'Completed meter data',
-                  icon: Icons.calendar_month_outlined,
-                ),
-                DashboardSummaryCard(
-                  label: 'Consumption trend',
-                  value: difference == null
-                      ? 'Not available'
-                      : '${difference >= 0 ? '+' : ''}${Formatters.kwh(difference)}',
-                  subtitle: _trendLabel(data.forecast.trend),
-                  icon: _trendIcon(data.forecast.trend),
-                  valueColor: differenceColor,
-                ),
-              ],
             ),
             const SizedBox(height: 16),
             if (wide)

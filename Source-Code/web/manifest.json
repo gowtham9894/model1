@@ -1,11 +1,11 @@
 {
-    "name": "home_management",
-    "short_name": "home_management",
+    "name": "PowerPlan",
+    "short_name": "PowerPlan",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Home electricity analysis and planning with PowerPlan.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

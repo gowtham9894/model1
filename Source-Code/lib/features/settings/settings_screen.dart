@@ -188,27 +188,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: 'Appearance',
                         icon: Icons.palette_outlined,
                         children: [
-                          SegmentedButton<ThemeMode>(
-                            segments: const [
-                              ButtonSegment(
-                                value: ThemeMode.light,
-                                label: Text('Light'),
-                                icon: Icon(Icons.light_mode_outlined),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.dark,
-                                label: Text('Dark'),
-                                icon: Icon(Icons.dark_mode_outlined),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.system,
-                                label: Text('System'),
-                                icon: Icon(Icons.settings_suggest_outlined),
-                              ),
-                            ],
-                            selected: {_billing.themeMode},
-                            onSelectionChanged: (values) =>
-                                _changeTheme(values.first),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 560) {
+                                return DropdownButtonFormField<ThemeMode>(
+                                  initialValue: _billing.themeMode,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Appearance',
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: ThemeMode.light,
+                                      child: Text('Light theme'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: ThemeMode.dark,
+                                      child: Text('Dark theme'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: ThemeMode.system,
+                                      child: Text('System default'),
+                                    ),
+                                  ],
+                                  onChanged: (mode) {
+                                    if (mode != null) _changeTheme(mode);
+                                  },
+                                );
+                              }
+                              return SegmentedButton<ThemeMode>(
+                                segments: const [
+                                  ButtonSegment(
+                                    value: ThemeMode.light,
+                                    label: Text('Light'),
+                                    icon: Icon(Icons.light_mode_outlined),
+                                  ),
+                                  ButtonSegment(
+                                    value: ThemeMode.dark,
+                                    label: Text('Dark'),
+                                    icon: Icon(Icons.dark_mode_outlined),
+                                  ),
+                                  ButtonSegment(
+                                    value: ThemeMode.system,
+                                    label: Text('System'),
+                                    icon:
+                                        Icon(Icons.settings_suggest_outlined),
+                                  ),
+                                ],
+                                selected: {_billing.themeMode},
+                                onSelectionChanged: (values) =>
+                                    _changeTheme(values.first),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -219,8 +250,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.notifications_none_outlined,
                         children: [
                           Text(
-                            'Preferences are stored locally. This web build '
-                            'does not claim native scheduled notifications.',
+                            'Notification scheduling is unavailable in this '
+                            'build. Preferences are stored locally.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -270,42 +301,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: 'Billing and tariff',
                         icon: Icons.receipt_long_outlined,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final fields = [
+                                TextField(
                                   controller: _billingCycle,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
                                     labelText: 'Billing cycle start day',
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: TextField(
+                                TextField(
                                   controller: _fixedCharge,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
                                     labelText: 'Fixed charge',
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: TextField(
+                                TextField(
                                   controller: _taxPercent,
                                   keyboardType: TextInputType.number,
                                   decoration: const InputDecoration(
                                     labelText: 'Tax percent',
                                   ),
                                 ),
-                              ),
-                            ],
+                              ];
+                              if (constraints.maxWidth < 560) {
+                                return Column(
+                                  children: [
+                                    fields[0],
+                                    const SizedBox(height: 10),
+                                    fields[1],
+                                    const SizedBox(height: 10),
+                                    fields[2],
+                                  ],
+                                );
+                              }
+                              return Row(
+                                children: [
+                                  Expanded(child: fields[0]),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: fields[1]),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: fields[2]),
+                                ],
+                              );
+                            },
                           ),
                           const SizedBox(height: 10),
                           DropdownButtonFormField<String>(
                             initialValue: _selectedTariffKey,
+                            isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Default tariff configuration',
                             ),
@@ -313,7 +359,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 .map(
                                   (configuration) => DropdownMenuItem<String>(
                                     value: configuration.$1,
-                                    child: Text(configuration.$2),
+                                    child: Text(
+                                      configuration.$2,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 )
                                 .toList(),
@@ -828,6 +878,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final controller = AppControllerScope.of(context);
       await controller.repository.clear();
       await controller.database.deleteDatabase();
+      await controller.database.markSampleDataInitialized();
       await controller.save(const AppState(
         appliances: [],
         meterReadings: [],

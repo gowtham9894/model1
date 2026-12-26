@@ -1,6 +1,6 @@
 import '../models/notification_settings.dart';
 
-enum NotificationSupport { supported, unsupportedWeb, permissionDenied }
+enum NotificationSupport { supported, unavailable, permissionDenied }
 
 class NotificationPermissionResult {
   const NotificationPermissionResult({
@@ -13,7 +13,7 @@ class NotificationPermissionResult {
 }
 
 /// Platform-safe notification facade. No background service or package is
-/// claimed on platforms that do not provide a supported notification plugin.
+/// claimed when this build does not provide a supported notification plugin.
 class PowerPlanNotificationService {
   const PowerPlanNotificationService();
 
@@ -24,8 +24,8 @@ class PowerPlanNotificationService {
     // unsupported here. The user's independent preference switches remain
     // valid locally and will be respected by any future native scheduler.
     return const NotificationPermissionResult(
-      support: NotificationSupport.unsupportedWeb,
-      message: 'Notifications are not supported by this web build.',
+      support: NotificationSupport.unavailable,
+      message: 'Notification scheduling is not available in this build.',
     );
   }
 

@@ -91,8 +91,8 @@ void main() {
     expect(service.scheduleIsAllowed(notifications, 'meter'), isFalse);
     expect(service.scheduleIsAllowed(notifications, 'unknown'), isFalse);
     final permission = await service.requestPermission(notifications);
-    expect(permission.support, NotificationSupport.unsupportedWeb);
-    expect(permission.message, contains('not supported'));
+    expect(permission.support, NotificationSupport.unavailable);
+    expect(permission.message, contains('not available'));
   });
 
   test('all-disabled notification preferences allow cancellation', () async {
