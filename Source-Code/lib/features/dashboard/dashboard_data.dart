@@ -33,6 +33,7 @@ class DashboardData {
     required this.recentReadings,
     required this.forecast,
     required this.recommendations,
+    required this.averageRecordedBill,
   });
 
   final double currentKwh;
@@ -45,6 +46,7 @@ class DashboardData {
   final List<MeterReading> recentReadings;
   final ForecastResult forecast;
   final List<EnergySavingRecommendation> recommendations;
+  final double? averageRecordedBill;
 
   double get consumptionDifference => currentKwh - previousKwh;
 }
@@ -114,6 +116,11 @@ abstract final class DashboardDataBuilder {
         )
         .take(3)
         .toList();
+    final billAmounts =
+        bills.map((bill) => bill.actualBillAmount ?? bill.totalBill).toList();
+    final averageRecordedBill = billAmounts.isEmpty
+        ? null
+        : billAmounts.reduce((a, b) => a + b) / billAmounts.length;
 
     return DashboardData(
       currentKwh: forecast.currentMonthObservedKwh ?? 0,
@@ -126,6 +133,7 @@ abstract final class DashboardDataBuilder {
       recentReadings: orderedReadings.take(6).toList(),
       forecast: forecast,
       recommendations: recommendations,
+      averageRecordedBill: averageRecordedBill,
     );
   }
 }
